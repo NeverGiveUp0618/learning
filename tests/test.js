@@ -40,8 +40,8 @@ ok(!!$(".pyramid") && $(".pyramid").getAttribute("aria-label") === "金色金字
 ok(Math.abs(parseFloat($("#mathProgress").style.width) - 2 / 13 * 100) < 0.5, "数学进度按已收集奇观 2/13 计算");
 const hubSrc = app;
 ok(/const MATH_WONDERS = 13\b/.test(hubSrc), "★ 奇观分母与数学站 13 个文明站对得上");
-ok(["pk","pkRun","think","thinkGame","pinyin","pinyinLevel","pinyinQuiz","hanzi","hanziUnit","hanziQuiz","rhetoric","rhetoricLevel","rhetoricQuiz","readingPlay"].every(k => new RegExp("\\b" + k + ':"').test(hubSrc)), "★ 新板块的屏幕都有中文名（家长报告不会显示英文 id）");
-ok(hubSrc.includes("cd.pinyin") && hubSrc.includes("cd.hanzi") && hubSrc.includes("cd.rhetoric"), "★ 语文看板认拼音、生字、修辞闯关");
+ok(["pk","pkRun","think","thinkGame","pinyin","pinyinLevel","pinyinQuiz","hanzi","hanziUnit","hanziQuiz","rhetoric","rhetoricLevel","rhetoricQuiz","sentence","sentenceLevel","sentenceQuiz","classics","classicsLevel","classicsQuiz","mock","readingPlay"].every(k => new RegExp("\\b" + k + ':"').test(hubSrc)), "★ 新板块的屏幕都有中文名（家长报告不会显示英文 id）");
+ok(hubSrc.includes("cd.pinyin") && hubSrc.includes("cd.hanzi") && hubSrc.includes("cd.rhetoric") && hubSrc.includes("cd.sentence") && hubSrc.includes("cd.classics") && hubSrc.includes("cd.mock"), "★ 语文看板认拼音、生字、修辞、句式、古诗积累、10分钟模考");
 $("#parentEntry").click();
 ok($("#parentOverlay").classList.contains("on") && $("#parentPin"), "导航页打开统一家长中心且输入框不自动聚焦");
 $("#parentPin").value="223826";$("#parentGo").click();
@@ -97,7 +97,7 @@ w.learningHub.paint();
 ok($("#coins").textContent === "0" && $("#englishToday").textContent.includes("等你来玩"), "缺失或损坏存档时轻松邀请，不白屏");
 ok($("#mathToday").textContent.includes("等你来探险"), "数学缺档时轻松邀请");
 ok(!app.includes('setItem("treasureWriting_v1"') && !app.includes('setItem("mathQuest_v1"'), "导航页除家长明确设定的英语工坊时间外，不改写学习存档");
-ok(fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes("learning-planet-v20"), "缓存号已升级");
+ok(fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes("learning-planet-v21"), "缓存号已升级");
 ok(fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes('fallback || fresh'), "★ 慢网络优先显示缓存页并在后台更新");
 ok(!w.document.body.textContent.includes("辛苦") && !w.document.body.textContent.includes("未完成"), "★ 导航页不使用制造压力的文案");
 
