@@ -46,7 +46,8 @@ $("#parentEntry").click();
 ok($("#parentOverlay").classList.contains("on") && $("#parentPin"), "导航页打开统一家长中心且输入框不自动聚焦");
 $("#parentPin").value="223826";$("#parentGo").click();
 ok($("#parentBody").textContent.includes("孩子实时学情看板") && $("#refreshCloudBtn"), "精简家长中心展示跨设备实时学情看板");
-ok($("#parentBody").textContent.includes("共享奖励钱包") && $("#downloadBackup") && $("#copyBackup") && $("#openRestore"), "精简家长中心保留钱包管理与折叠备份恢复");
+w.document.querySelector('[data-pt="tools"]').click();
+ok($("#parentBody").textContent.includes("共享奖励钱包") && $("#downloadBackup") && $("#copyBackup") && $("#openRestore"), "奖励与备份Tab保留钱包管理与备份恢复");
 ok(!$("#parentBody").textContent.includes("设计工坊娱乐时间") && !$("#parentBody").textContent.includes("真实使用观察"), "已移除旧版冗余的本地观察与设计工坊卡片");
 $("#openRestore").click();ok(!$("#restoreBox").hidden && w.document.activeElement!==$("#restoreCode"), "恢复区按需展开且不自动弹出键盘");
 const backup=w.learningHub.backupCode(w.learningHub.makeBackup());w.localStorage.setItem("sharedWallet_v1",JSON.stringify({coins:1,tickets:0}));
@@ -91,7 +92,7 @@ w.learningHub.paint();
 ok($("#coins").textContent === "0" && $("#englishToday").textContent.includes("等你来玩"), "缺失或损坏存档时轻松邀请，不白屏");
 ok($("#mathToday").textContent.includes("等你来探险"), "数学缺档时轻松邀请");
 ok(!app.includes('setItem("treasureWriting_v1"') && !app.includes('setItem("mathQuest_v1"'), "导航页除家长明确设定的英语工坊时间外，不改写学习存档");
-ok(fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes("learning-planet-v26"), "缓存号已升级");
+ok(fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes("learning-planet-v27"), "缓存号已升级");
 ok(fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes('fallback || fresh'), "★ 慢网络优先显示缓存页并在后台更新");
 ok(!w.document.body.textContent.includes("辛苦") && !w.document.body.textContent.includes("未完成"), "★ 导航页不使用制造压力的文案");
 
