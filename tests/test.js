@@ -45,15 +45,9 @@ ok(hubSrc.includes("cd.pinyin") && hubSrc.includes("cd.hanzi") && hubSrc.include
 $("#parentEntry").click();
 ok($("#parentOverlay").classList.contains("on") && $("#parentPin"), "导航页打开统一家长中心且输入框不自动聚焦");
 $("#parentPin").value="223826";$("#parentGo").click();
-ok($("#parentBody").textContent.includes("英语") && $("#parentBody").textContent.includes("语文") && $("#parentBody").textContent.includes("数学"), "统一后台同页汇总三科");
-ok($("#parentBody").textContent.includes("保存报告图片") && $("#parentBody").textContent.includes("共享钱包"), "统一后台支持图片报告和钱包管理");
-ok($("#parentBody").textContent.includes("真实使用观察") && $("#parentBody").textContent.includes("快速退出"), "统一后台展示本机使用路径与退出观察");
-ok($("#parentBody").textContent.includes("学单词") && $("#parentBody").textContent.includes("阅读答题") && $("#parentBody").textContent.includes("思维挑战"),"三科使用路径会翻译成家长看得懂的模块名称");
-ok($("#parentBody").textContent.includes("内容与运行健康") && $("#parentBody").textContent.includes("长列表延迟渲染"), "统一后台展示内容自检和慢设备优化状态");
-ok($("#downloadBackup") && $("#copyBackup") && $("#openRestore"), "统一后台可保存、复制和恢复三科总备份");
-ok(w.document.querySelectorAll("[data-design-minutes]").length===4 && $("#parentBody").textContent.includes("设计工坊娱乐时间"), "统一家长后台显示5/10/20/30分钟选项");
-w.document.querySelector("[data-design-minutes='10']").click();
-ok(JSON.parse(w.localStorage.getItem("magicEnglish_v1")).designMinutes===10, "统一家长后台修改英语工坊时间并保存");
+ok($("#parentBody").textContent.includes("孩子实时学情看板") && $("#refreshCloudBtn"), "精简家长中心展示跨设备实时学情看板");
+ok($("#parentBody").textContent.includes("共享奖励钱包") && $("#downloadBackup") && $("#copyBackup") && $("#openRestore"), "精简家长中心保留钱包管理与折叠备份恢复");
+ok(!$("#parentBody").textContent.includes("设计工坊娱乐时间") && !$("#parentBody").textContent.includes("真实使用观察"), "已移除旧版冗余的本地观察与设计工坊卡片");
 $("#openRestore").click();ok(!$("#restoreBox").hidden && w.document.activeElement!==$("#restoreCode"), "恢复区按需展开且不自动弹出键盘");
 const backup=w.learningHub.backupCode(w.learningHub.makeBackup());w.localStorage.setItem("sharedWallet_v1",JSON.stringify({coins:1,tickets:0}));
 ok(w.learningHub.restoreBackup(backup) && JSON.parse(w.localStorage.getItem("sharedWallet_v1")).coins===321,"三科总备份通过校验后可完整恢复共享数据");
@@ -97,7 +91,7 @@ w.learningHub.paint();
 ok($("#coins").textContent === "0" && $("#englishToday").textContent.includes("等你来玩"), "缺失或损坏存档时轻松邀请，不白屏");
 ok($("#mathToday").textContent.includes("等你来探险"), "数学缺档时轻松邀请");
 ok(!app.includes('setItem("treasureWriting_v1"') && !app.includes('setItem("mathQuest_v1"'), "导航页除家长明确设定的英语工坊时间外，不改写学习存档");
-ok(fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes("learning-planet-v25"), "缓存号已升级");
+ok(fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes("learning-planet-v26"), "缓存号已升级");
 ok(fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes('fallback || fresh'), "★ 慢网络优先显示缓存页并在后台更新");
 ok(!w.document.body.textContent.includes("辛苦") && !w.document.body.textContent.includes("未完成"), "★ 导航页不使用制造压力的文案");
 
