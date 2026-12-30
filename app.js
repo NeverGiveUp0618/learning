@@ -87,19 +87,55 @@ function makeBackup(){const keys=BACKUP_KEYS,data={};keys.forEach(k=>{const p=sa
     try{const binary=atob(clean.slice(4)),bytes=Uint8Array.from(binary,c=>c.charCodeAt(0)),stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")),raw=await new Response(stream).text();return restoreBackup(backupCode(raw))}catch(e){return false}
   }
   const PARENT_AUTH_KEY="learningParentAuth_v1";
+  const CLOUD_URL="https://udesvmkirvsdfxwdjccj.supabase.co/rest/v1/family_sync";
+  const CLOUD_KEY="sb_publishable_v_Cb9YpMTj--S7NJ2sZMeQ_f5ZKQ_nI";
+  const SYNC_CODE_KEY="familySyncCode_v1";
+  const getSyncCode=()=>(localStorage.getItem(SYNC_CODE_KEY)||"223826").trim()||"223826";
+  const escHtml=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let parentOK=sessionStorage.getItem(PARENT_AUTH_KEY)==="1";
+  async function loadCloudReport(){
+    const box=$("#cloudReportBox");if(!box)return;
+    box.innerHTML=`<div class="sub" style="padding:8px 0">正在从云端同步孩子最新练习记录…</div>`;
+    try{
+      const code=encodeURIComponent(getSyncCode());
+      const res=await fetch(`${CLOUD_URL}?family_code=eq.${code}&select=subject,payload,updated_at`,{headers:{"apikey":CLOUD_KEY}});
+      if(!res.ok)throw new Error("http");
+      const rows=await res.json();
+      const map={};(rows||[]).forEach(r=>{map[r.subject]=r});
+      const renderSub=(label,icon,row,isCn)=>{
+        if(!row||!row.payload)return `<div style="padding:10px 12px;border-radius:12px;background:#faf7fd;margin-bottom:8px;font-size:12.5px;color:#8b7f92"><b>${icon} ${label}</b>：云端暂无记录（孩子完成任意一轮练习后自动同步）</div>`;
+        const p=row.payload,td=p.today||{},isToday=td.date===todayStr();
+        const up=row.updated_at?new Date(row.updated_at).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+        const recs=(p.recentSessions||[]).slice(0,4);
+        const subMeta=isCn
+          ? `今日 ${isToday?(td.total||0):0} 题（${isToday&&td.total?Math.round((td.right||0)/td.total*100)+"%":"--"}） · 错题攻克 ${p.wrongMastered||0}/${p.wrongTotal||36} · 累计 ${p.summary?p.summary.total:0} 题`
+          : `今日 ${isToday?(td.total||0):0} 词（${isToday&&td.total?Math.round((td.right||0)/td.total*100)+"%":"--"}） · 当前 ${escHtml(p.book||"四上")} · 错词 ${p.wrongCount||0} 个 · 累计 ${p.summary?p.summary.total:0} 词`;
+        return `<div style="padding:11px 12px;border-radius:14px;background:#fff;border:1px solid #eadcf4;margin-bottom:9px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b style="font-size:14px;color:#493f55">${icon} ${label}</b><span style="font-size:11px;color:#9b8aa8">更新于 ${escHtml(up)}</span></div>
+          <div style="font-size:12.5px;color:#6c5a7a;margin-bottom:6px">${subMeta}</div>
+          ${recs.length?recs.map(r=>`<div style="font-size:11.5px;color:#766484;padding:5px 8px;border-radius:8px;background:#faf7fd;margin-top:4px"><b>${escHtml(r.title)}</b> · ${r.right}/${r.total} (${r.acc}%) · ${r.sec}s <span style="color:#a494b2">${escHtml(r.date)} ${escHtml(r.time)}</span>${r.wrongs&&r.wrongs.length?`<div style="color:#c05060;margin-top:2px">错项：${r.wrongs.map(escHtml).join("；")}</div>`:""}</div>`).join(""):""}
+        </div>`;
+      };
+      box.innerHTML=renderSub("语文提分营","📘",map.cn,true)+renderSub("英语单词 PK","🏰",map.en,false);
+    }catch(_){
+      box.innerHTML=`<div class="sub" style="color:#c06f82;padding:8px 0">云端拉取失败，请检查网络后重试</div>`;
+    }
+  }
   function renderParent(){
     const body=$("#parentBody");
     if(!parentOK){body.innerHTML=`<div class="parentGate"><div style="font-size:38px">🔐</div><h2>家长验证</h2><p style="color:#8b7f92;font-size:13px;line-height:1.7">验证一次后，本次浏览器会话内往返三科不再重复输入。</p><input id="parentPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••"><button class="parentBtn" id="parentGo">进入家长中心</button><div id="parentMsg" style="color:#c06f82;font-size:12px;margin-top:10px"></div></div>`;const go=()=>{if($("#parentPin").value==="223826"){parentOK=true;sessionStorage.setItem(PARENT_AUTH_KEY,"1");renderParent()}else $("#parentMsg").textContent="密码不正确"};$("#parentGo").onclick=go;$("#parentPin").onkeydown=e=>{if(e.key==="Enter")go()};return;}
     const d=parentData(),j=journeyData(),health=backupHealth(),all=d.subjects.reduce((a,x)=>a+x.week,0),daily=d.days.map(k=>d.enSec(k)+d.cnSec(k)+d.maSec(k)),max=Math.max(60,...daily);
     const insight=d.subjects.map(s=>{const rows=j.top(s.id),visits=Object.values(j.by[s.id]).reduce((a,x)=>a+x.visits,0),quick=Object.values(j.by[s.id]).reduce((a,x)=>a+x.quick,0);return `<div class="journeySubject"><b>${s.icon} ${s.name}</b><small>${visits?`近14天进入 ${visits} 次 · 快速退出 ${Math.round(quick/visits*100)}%`:"还没有足够的使用记录"}</small>${rows.length?rows.map(([n,x])=>`<span>${n}<i>${fmt(x.seconds)} · ${x.visits}次</i></span>`).join(""):""}</div>`}).join("");
-    body.innerHTML=`<div class="reportGrid">${d.subjects.map(s=>`<article class="reportCard"><div class="subjectHead"><h3>${s.icon} ${s.name}</h3><span>${fmt(s.today)}</span></div><div class="big">${fmt(s.week)}</div><div class="sub">最近7天有效学习时间</div><div class="metric"><span>学习成果</span><b>${s.main}</b></div><div class="metric"><span>学习档案</span><b>${s.extra}</b></div><div class="metric"><span>建议关注</span><b>${s.next}</b></div><a href="${s.url}">进入${s.name}详细后台 →</a></article>`).join("")}</div>
+    body.innerHTML=`<div class="archive" style="background:linear-gradient(135deg,#fff,#faf4ff);border:1.5px solid #e4d1f5"><div class="archiveHead"><div><b>☁️ 跨设备远程学情看板（实时同步）</b><div class="sub">家庭码：<b>${escHtml(getSyncCode())}</b> · 孩子在自己设备上完成每轮练习自动同步到云端</div></div><button class="parentBtn" id="refreshCloudBtn">🔄 刷新云端</button></div><div id="cloudReportBox"><div class="sub" style="padding:6px 0">点击右上角「刷新云端」查看孩子最新做题情况</div></div></div>
+      <div class="reportGrid">${d.subjects.map(s=>`<article class="reportCard"><div class="subjectHead"><h3>${s.icon} ${s.name}</h3><span>${fmt(s.today)}</span></div><div class="big">${fmt(s.week)}</div><div class="sub">最近7天有效学习时间</div><div class="metric"><span>学习成果</span><b>${s.main}</b></div><div class="metric"><span>学习档案</span><b>${s.extra}</b></div><div class="metric"><span>建议关注</span><b>${s.next}</b></div><a href="${s.url}">进入${s.name}详细后台 →</a></article>`).join("")}</div>
       <div class="walletAdmin"><div class="walletNums"><small>三科共享钱包</small><br><b>🪙 ${d.wallet.coins||0}　🎟️ ${d.wallet.tickets||0}</b></div><div class="walletButtons"><button data-coin="10">+10金币</button><button data-coin="50">+50金币</button><button data-coin="-10">−10金币</button><button data-ticket="1">+1转盘券</button></div></div>
       <div class="archive"><div class="archiveHead"><div><b>🎨 英语设计工坊娱乐时间</b><div class="sub">完成当天英语任务后可使用，修改后下次进入工坊立即生效。</div></div></div><div class="backupActions">${[5,10,20,30].map(v=>`<button class="parentBtn ${Number(d.en.designMinutes||30)===v?"":"ghost"}" data-design-minutes="${v}">${v} 分钟</button>`).join("")}</div></div>
       <div class="archive"><div class="archiveHead"><div><b>最近7天学习档案</b><div class="sub">三科合计 ${fmt(all)}，只记录有效前台时间</div></div><button class="parentBtn ghost" id="saveReport">保存报告图片</button></div><div class="weekBars">${d.days.map((k,i)=>`<div class="dayBar"><i style="height:${Math.max(4,daily[i]/max*76)}px"></i>${k.slice(5)}<br>${fmt(daily[i])}</div>`).join("")}</div></div>
       <div class="archive"><div class="archiveHead"><div><b>🔎 真实使用观察</b><div class="sub">只保存在本机，不记录答案和作文内容；快速退出表示停留不足12秒。</div></div></div><div class="journeyGrid">${insight}</div><div class="parentAdvice">${j.rows.length?"先看孩子愿意停留最久的模块；快速退出较多的入口，连续观察几次后再决定是否调整。":"使用几天后，这里会出现真实的模块偏好和容易退出的位置。"}</div></div>
       <div class="archive"><div class="archiveHead"><div><b>🧪 内容与运行健康</b><div class="sub">本次发版已通过英语、语文、数学自动内容检查；家长无需逐题校对。</div></div></div><div class="healthGrid"><span><b>英语</b><small>417词 · 50单元 · 音频清单</small></span><span><b>语文</b><small>200篇阅读 · 30城 · 技巧防错判</small></span><span><b>数学</b><small>九册内容 · 题目与答案结构</small></span><span><b>慢设备</b><small>长列表延迟渲染 · 图片按需加载</small></span></div></div>
       <div class="archive backupCenter"><div class="archiveHead"><div><b>🛟 三科数据保险箱</b><div class="sub">${health.ok}/${health.total} 份核心存档正常 · ${(health.bytes/1024).toFixed(1)}KB · ${health.last?(health.days===0?"今天已备份":`${health.days}天前备份`):"还没有做过三科总备份"}</div></div></div><div class="backupActions"><button class="parentBtn" id="downloadBackup">保存三科备份文件</button><button class="parentBtn ghost" id="copyBackup">复制压缩备份码</button><button class="parentBtn ghost" id="openRestore">恢复旧备份</button></div><div class="restoreBox" id="restoreBox" hidden><label class="backupFile">选择备份文件<input id="restoreFile" type="file" accept="application/json,.json"></label><span>或者粘贴备份码</span><textarea id="restoreCode" placeholder="点击这里，再粘贴三科备份码" autocomplete="off"></textarea><button class="parentBtn" id="restoreNow">确认恢复三科进度</button><small id="restoreMsg"></small></div><div class="parentAdvice">${health.days===null||health.days>=5?"建议现在保存一次；以后每 5 天提醒一次。":"备份状态正常。到第 5 天会再提醒。"} 清缓存、换手机或系统升级前也建议备份。</div></div>`;
+    $("#refreshCloudBtn").onclick=loadCloudReport;
+    if(typeof fetch==="function")loadCloudReport();
     body.querySelectorAll("[data-coin]").forEach(b=>b.onclick=()=>adjustWallet(Number(b.dataset.coin),0));body.querySelectorAll("[data-ticket]").forEach(b=>b.onclick=()=>adjustWallet(0,Number(b.dataset.ticket)));$("#saveReport").onclick=saveReportImage;$("#downloadBackup").onclick=downloadBackup;$("#copyBackup").onclick=copyBackup;$("#openRestore").onclick=()=>{$("#restoreBox").hidden=!$("#restoreBox").hidden};$("#restoreFile").onchange=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("#restoreCode").value=backupCode(String(r.result||""));$("#restoreMsg").textContent="备份文件已读取，点击确认恢复"};r.readAsText(f)};$("#restoreNow").onclick=async()=>{const msg=$("#restoreMsg"),code=$("#restoreCode").value.trim();if(!code){msg.textContent="请先选择备份文件或粘贴备份码";return}msg.textContent="正在检查备份……";if(await restoreAnyBackup(code)){msg.textContent="恢复成功，重新打开三个学科即可看到进度";paint()}else msg.textContent="备份码不完整或已损坏，请重新复制"};
   }
   function adjustWallet(coins,tickets){const w=read("sharedWallet_v1",{coins:0,tickets:0});w.coins=Math.max(0,(Number(w.coins)||0)+coins);w.tickets=Math.max(0,(Number(w.tickets)||0)+tickets);localStorage.setItem("sharedWallet_v1",JSON.stringify(w));paint();renderParent();}
