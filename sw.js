@@ -6,7 +6,7 @@
  *   （这也是为什么每次上线都得叮嘱「用无痕模式打开」）。
  *   改成「网络优先，但不干等」。另外预缓存改逐个 add 兜底、离线回退加 ignoreSearch。
  */
-const CACHE = "learning-planet-v22";
+const CACHE = "learning-planet-v23";
 const CORE = ["./", "./index.html", "./app.js", "./manifest.json", "./assets/baibai-base.png"];
 const TIMEOUT = 1500;
 

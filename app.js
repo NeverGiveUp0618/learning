@@ -31,9 +31,9 @@
     $("#coins").textContent = s.coins;
     $("#tickets").textContent = s.tickets;
     $("#englishToday").textContent = s.english === 4 ? "星星收集好啦 ✓" : s.english ? `今天发现 ${s.english} 颗星` : "等你来玩 ✦";
-    $("#chineseToday").textContent = s.chinese === 3 ? "宝物都找到啦 ✓" : s.chinese ? `今天找到 ${s.chinese} 件宝物` : "等你来寻宝 ✦";
+    $("#chineseToday").textContent = s.chinese === 3 ? "今日提分达标 ✓" : s.chinese ? `今天完成 ${s.chinese} 项练习` : "等你来提分 ✦";
     $("#englishAction").textContent = s.english === 4 ? "回去看看我的伙伴" : s.english ? "继续我的魔法冒险" : "去魔法学院玩一会儿";
-    $("#chineseAction").textContent = s.chinese === 3 ? "回去看看探险护照" : s.chinese ? "继续和白白寻宝" : "和白白出发寻宝";
+    $("#chineseAction").textContent = s.chinese === 3 ? "看看今日学情" : s.chinese ? "继续语文提分" : "进入语文提分营";
     $("#englishProgress").style.width = `${s.english / 4 * 100}%`;
     $("#chineseProgress").style.width = `${s.chinese / 3 * 100}%`;
     $("#mathToday").textContent = s.mathToday ? `今天做对 ${s.mathToday} 题` : "等你来探险 ✦";
