@@ -90,7 +90,9 @@ function makeBackup(){const keys=BACKUP_KEYS,data={};keys.forEach(k=>{const p=sa
   const CLOUD_URL="https://udesvmkirvsdfxwdjccj.supabase.co/rest/v1/family_sync";
   const CLOUD_KEY="sb_publishable_v_Cb9YpMTj--S7NJ2sZMeQ_f5ZKQ_nI";
   const SYNC_CODE_KEY="familySyncCode_v1";
+  const ROLE_KEY="familyDeviceRole_v1"; // "child" | "parent"
   const getSyncCode=()=>(localStorage.getItem(SYNC_CODE_KEY)||"223826").trim()||"223826";
+  const getDeviceRole=()=>localStorage.getItem(ROLE_KEY)||"child";
   const escHtml=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let parentOK=sessionStorage.getItem(PARENT_AUTH_KEY)==="1";
   let parentTab="overview"; // overview | cn | en | tools
@@ -137,7 +139,22 @@ function makeBackup(){const keys=BACKUP_KEYS,data={};keys.forEach(k=>{const p=sa
     const cnP=cnRow&&cnRow.payload,enP=enRow&&enRow.payload;
 
     if(parentTab==="tools"){
+      const isParentDev=getDeviceRole()==="parent";
       slot.innerHTML=`
+        <div class="pcCard" style="margin-bottom:14px">
+          <div class="pcCardHead"><h3>🛡️ 本机设备身份（防数据混淆）</h3><span class="pcTime">${isParentDev?"家长设备 · 只看不传":"孩子设备 · 自动上传"}</span></div>
+          <p style="font-size:12.5px;color:#766484;line-height:1.6;margin:0 0 12px">
+            ${isParentDev
+              ?"当前设备已设为<b>家长查看设备</b>：你在这台手机/电脑上试玩刷题<b>不会上传到云端</b>，云端只保留孩子在自己设备上的真实记录。"
+              :"当前设备为<b>孩子学习设备</b>：每次刷完一轮会自动上传云端。如果这是家长自己的设备，请切换为「家长查看设备」。"}
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+            <button class="parentBtn ${isParentDev?"":"ghost"}" id="btnRoleParent">🛡️ 设为家长设备（不上传）</button>
+            <button class="parentBtn ${isParentDev?"ghost":""}" id="btnRoleChild">👧 设为孩子设备（上传）</button>
+          </div>
+          <button class="pcLinkBtn" id="btnClearCloud" style="color:#c04c5c;border-color:#f3cfd6;background:#fff5f7">🧹 清空云端测试记录（从零开始记录孩子数据）</button>
+          <div id="clearCloudMsg" style="font-size:12px;color:#8b7f92;text-align:center;margin-top:6px"></div>
+        </div>
         <div class="pcCard" style="margin-bottom:14px">
           <div class="pcCardHead"><h3>🪙 共享奖励钱包</h3><span class="pcTime">三科互通</span></div>
           <div class="walletAdmin" style="margin-top:0">
@@ -150,6 +167,21 @@ function makeBackup(){const keys=BACKUP_KEYS,data={};keys.forEach(k=>{const p=sa
           <div class="backupActions" style="margin-top:0"><button class="parentBtn" id="downloadBackup">保存备份文件</button><button class="parentBtn ghost" id="copyBackup">复制备份码</button><button class="parentBtn ghost" id="openRestore">恢复备份</button></div>
           <div class="restoreBox" id="restoreBox" hidden><label class="backupFile">选择备份文件<input id="restoreFile" type="file" accept="application/json,.json"></label><span>或粘贴备份码</span><textarea id="restoreCode" placeholder="粘贴三科备份码" autocomplete="off"></textarea><button class="parentBtn" id="restoreNow">确认恢复</button><small id="restoreMsg"></small></div>
         </div>`;
+      $("#btnRoleParent").onclick=()=>{localStorage.setItem(ROLE_KEY,"parent");renderParent()};
+      $("#btnRoleChild").onclick=()=>{localStorage.setItem(ROLE_KEY,"child");renderParent()};
+      $("#btnClearCloud").onclick=async()=>{
+        const msg=$("#clearCloudMsg");msg.textContent="正在清空云端记录…";
+        try{
+          const code=getSyncCode();
+          const empty={today:{date:todayStr(),total:0,right:0,rounds:0},summary:{total:0,right:0,rounds:0},recentSessions:[],wrongWords:[],wrongCount:0,wrongMastered:0,wrongTotal:36,readGuides:0};
+          await Promise.all(["cn","en"].map(sub=>fetch(`${CLOUD_URL}?on_conflict=family_code,subject`,{
+            method:"POST",headers:{"apikey":CLOUD_KEY,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},
+            body:JSON.stringify({family_code:code,subject:sub,payload:empty,updated_at:new Date().toISOString()})
+          })));
+          cloudCache.loaded=false;msg.textContent="已清空云端旧测试数据，孩子下次练习将从零记录！";
+          fetchCloudAll();
+        }catch(_){msg.textContent="清空失败，请检查网络重试"}
+      };
       slot.querySelectorAll("[data-coin]").forEach(b=>b.onclick=()=>adjustWallet(Number(b.dataset.coin),0));
       slot.querySelectorAll("[data-ticket]").forEach(b=>b.onclick=()=>adjustWallet(0,Number(b.dataset.ticket)));
       $("#downloadBackup").onclick=downloadBackup;$("#copyBackup").onclick=copyBackup;
@@ -249,12 +281,13 @@ function makeBackup(){const keys=BACKUP_KEYS,data={};keys.forEach(k=>{const p=sa
 
   function renderParent(){
     const body=$("#parentBody");
-    if(!parentOK){body.innerHTML=`<div class="parentGate"><div style="font-size:38px">🔐</div><h2>家长验证</h2><p style="color:#8b7f92;font-size:13px;line-height:1.7">验证一次后，本次浏览器会话内往返三科不再重复输入。</p><input id="parentPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••"><button class="parentBtn" id="parentGo">进入家长中心</button><div id="parentMsg" style="color:#c06f82;font-size:12px;margin-top:10px"></div></div>`;const go=()=>{if($("#parentPin").value==="223826"){parentOK=true;sessionStorage.setItem(PARENT_AUTH_KEY,"1");renderParent()}else $("#parentMsg").textContent="密码不正确"};$("#parentGo").onclick=go;$("#parentPin").onkeydown=e=>{if(e.key==="Enter")go()};return;}
+    if(!parentOK){body.innerHTML=`<div class="parentGate"><div style="font-size:38px">🔐</div><h2>家长验证</h2><p style="color:#8b7f92;font-size:13px;line-height:1.7">验证一次后，本次浏览器会话内往返三科不再重复输入。</p><input id="parentPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••"><button class="parentBtn" id="parentGo">进入家长中心</button><div id="parentMsg" style="color:#c06f82;font-size:12px;margin-top:10px"></div></div>`;const go=()=>{if($("#parentPin").value==="223826"){parentOK=true;sessionStorage.setItem(PARENT_AUTH_KEY,"1");if(!localStorage.getItem(ROLE_KEY))localStorage.setItem(ROLE_KEY,"parent");renderParent()}else $("#parentMsg").textContent="密码不正确"};$("#parentGo").onclick=go;$("#parentPin").onkeydown=e=>{if(e.key==="Enter")go()};return;}
+    const roleText=getDeviceRole()==="parent"?"🛡️ 本机已设为家长设备（试玩不上传）":"👧 本机为孩子设备（自动上传）";
     body.innerHTML=`
       <div class="pcTop">
         <div>
           <b style="font-size:17px;color:#3d2f4d">☁️ 孩子实时学情看板</b>
-          <div class="pcTopMeta">家庭码 <b>${escHtml(getSyncCode())}</b> · 跨设备自动同步</div>
+          <div class="pcTopMeta">家庭码 <b>${escHtml(getSyncCode())}</b> · ${roleText}</div>
         </div>
         <button class="parentBtn" id="refreshCloudBtn" style="padding:9px 14px;font-size:13px">🔄 刷新</button>
       </div>
